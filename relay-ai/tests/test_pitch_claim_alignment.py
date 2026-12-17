@@ -27,6 +27,17 @@ def _presentation_text():
         )
 
 
+def _slide_text(slide_number: int) -> str:
+    with ZipFile(DECK) as archive:
+        path = f"ppt/slides/slide{slide_number}.xml"
+        root = ElementTree.fromstring(archive.read(path))
+        return " ".join(
+            element.text or ""
+            for element in root.iter()
+            if element.tag.endswith("}t")
+        )
+
+
 def test_pitch_deck_describes_the_real_three_stage_pipeline():
     text = _presentation_text()
     assert "Three model stages" in text
@@ -55,3 +66,27 @@ def test_closing_slide_headline_fits_without_wrapping_into_subtitle():
     text = _presentation_text()
     assert "One tested change out." in text
     assert "Agents do the work. Humans hold the decision." in text
+
+
+def test_high_risk_capability_claims_keep_their_real_boundaries():
+    architecture = _slide_text(7)
+    assert "Optional Switch notifier outbound status only" in architecture
+    assert "Needs: Gemini key + Docker; optional Switch API key + room." in architecture
+    assert "Allow-listed local Git target apply and commit after approval" in architecture
+
+    switch = _slide_text(8)
+    assert "When configured" in switch
+    assert "no PR is created" in switch
+    assert "Live room delivery requires an owner-provisioned agent key" in switch
+
+    demo = _slide_text(9)
+    assert "ILLUSTRATIVE SCENARIO" in demo
+    assert "Human approval awaiting" in demo
+    assert "Not a screenshot of a finished product" in demo
+
+    security = _slide_text(10)
+    assert "No network, resource limits, no host fallback in production" in security
+    assert "Merge and deployment stay manual and are out of MVP scope" in security
+
+    comparison = _slide_text(12)
+    assert "Illustrative comparison of design goals, not a benchmark." in comparison
